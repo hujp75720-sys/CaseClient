@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "pl.caseclient.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "InGameOverlayRendererMixin",
+    "GameRendererMixin",
+    "MouseMixin",
+    "SimpleOptionAccessor"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}
