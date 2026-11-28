@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "caseclient",
+  "version": "${version}",
+  "name": "CaseClient",
+  "description": "Client z modulami HUD i optymalizacjami dla 1.20.1",
+  "authors": ["CaseClient"],
+  "environment": "client",
+  "entrypoints": { "client": ["pl.caseclient.CaseClient"] },
+  "mixins": ["caseclient.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "minecraft": "1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}
