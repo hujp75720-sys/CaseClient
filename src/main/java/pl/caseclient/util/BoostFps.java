@@ -15,6 +15,7 @@ public final class BoostFps {
     private static int measureTicks = -1;
     private static int afterMax;
     public static int beforeMax = -1, afterResult = -1;
+    public static int peakFps = 0;
 
     private BoostFps() {}
 
@@ -23,9 +24,9 @@ public final class BoostFps {
         catch (Exception e) { return 0; }
     }
 
-    /** wołane co tick */
     public static void tick(MinecraftClient mc) {
         int fps = currentFps(mc);
+        peakFps = Math.max(peakFps, fps);
         if (++tickCounter % 20 == 0) {
             SAMPLES.addLast(fps);
             while (SAMPLES.size() > 10) SAMPLES.pollFirst();
@@ -54,11 +55,11 @@ public final class BoostFps {
         o.getCloudRenderMode().setValue(CloudRenderMode.OFF);
         o.getEntityShadows().setValue(false);
         o.getBiomeBlendRadius().setValue(0);
-        o.getMaxFps().setValue(260);          // 260 = bez limitu
+        o.getMaxFps().setValue(260);
         o.getEnableVsync().setValue(false);
         o.write();
 
-        measureTicks = 200;                   // mierz 10 sekund po optymalizacji
+        measureTicks = 200;
     }
 
     public static boolean measuring() { return measureTicks >= 0; }

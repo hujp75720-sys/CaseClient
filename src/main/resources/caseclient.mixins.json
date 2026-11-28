@@ -7,7 +7,9 @@
     "InGameOverlayRendererMixin",
     "GameRendererMixin",
     "MouseMixin",
-    "SimpleOptionAccessor"
+    "SimpleOptionAccessor",
+    "ClientPlayNetworkHandlerMixin",
+    "HeldItemRendererMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

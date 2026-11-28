@@ -18,7 +18,7 @@ public class InGameOverlayRendererMixin {
         cc$pushed = ModuleManager.isEnabled("Low Fire");
         if (cc$pushed) {
             matrices.push();
-            matrices.translate(0.0, -0.35, 0.0); // ogień niżej na ekranie
+            matrices.translate(0.0, -ModuleManager.num("Low Fire", "Height"), 0.0);
         }
     }
 

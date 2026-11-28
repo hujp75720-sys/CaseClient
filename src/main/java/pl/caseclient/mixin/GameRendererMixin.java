@@ -20,6 +20,9 @@ public class GameRendererMixin {
 
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
     private void cc$zoom(Camera camera, float tickDelta, boolean changingFov, CallbackInfoReturnable<Double> cir) {
-        if (CaseClient.isZooming()) cir.setReturnValue(cir.getReturnValue() / 4.0);
+        if (CaseClient.isZooming()) {
+            double z = Math.max(1.0, ModuleManager.num("Zoom", "Zoom Level"));
+            cir.setReturnValue(cir.getReturnValue() / z);
+        }
     }
 }
