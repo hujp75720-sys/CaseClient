@@ -9,21 +9,25 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.math.MathHelper;
 import org.lwjgl.glfw.GLFW;
+import pl.caseclient.effects.Effects;
 import pl.caseclient.module.Module;
 import pl.caseclient.module.ModuleManager;
 import pl.caseclient.setting.*;
 import pl.caseclient.util.BoostFps;
 import pl.caseclient.util.ConfigManager;
+import pl.caseclient.util.Lang;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleConsumer;
 
 public class ClickGuiScreen extends Screen {
-    private static final String[] CATS = {"All", "HUD", "Visual", "Effects", "Gameplay"};
-    private static final String[] GLYPH = {"A", "H", "V", "E", "G"};
+    private static final String[] CATS = {"All", "HUD", "Visual", "Performance", "Effects", "Gameplay"};
+    private static final String[] GLYPH = {"*", "H", "V", "P", "E", "G"};
     private static final int[] SWATCHES = {0xFFFFFF, 0xAAAAAA, 0xFF5555, 0xFFAA00, 0xFFFF55, 0x55FF55, 0x55FFFF, 0x5555FF, 0xAA55FF, 0xFF55FF};
     private static final int SIDEBAR = 40, CARD_H = 36, GAP = 6, SET_W = 196;
+    private static final int ACCENT = 0xFFA855F7;
+    private static final int PANEL = 0xE60F0A1E;
 
     private static final class Region {
         final int x1, y1, x2, y2;
@@ -40,7 +44,7 @@ public class ClickGuiScreen extends Screen {
     private int catIdx = 0;
     private String query = "";
     private boolean searchFocus = true;
-    private Module selected, listening;
+    private Module selected;
     private ModeSetting openDropdown;
     private int ddX, ddY, ddW;
     private double scroll, setScroll, maxScroll, setMax;
@@ -62,6 +66,12 @@ public class ClickGuiScreen extends Screen {
         }
     }
 
+    private void panel(DrawContext ctx, int x1, int y1, int x2, int y2) {
+        rrect(ctx, x1 - 1, y1 - 1, x2 + 1, y2 + 1, 9, 0x55A855F7);
+        rrect(ctx, x1, y1, x2, y2, 8, PANEL);
+        ctx.fillGradient(x1 + 4, y2 - 90, x2 - 4, y2 - 10, 0x00A855F7, 0x33A855F7);
+    }
+
     private void reg(int x1, int y1, int x2, int y2, int ct, int cb, boolean drag, boolean overlay, DoubleConsumer fn) {
         y1 = Math.max(y1, ct);
         y2 = Math.min(y2, cb);
@@ -74,14 +84,14 @@ public class ClickGuiScreen extends Screen {
     }
 
     private void toggle(DrawContext ctx, int x, int y, boolean on) {
-        rrect(ctx, x, y, x + 24, y + 12, 6, on ? 0xFFFFFFFF : 0xFF2B3248);
+        rrect(ctx, x, y, x + 24, y + 12, 6, on ? ACCENT : 0xFF2B3248);
         int kx = on ? x + 14 : x + 2;
-        rrect(ctx, kx, y + 2, kx + 8, y + 10, 4, on ? 0xFF0C1220 : 0xFF8A93AA);
+        rrect(ctx, kx, y + 2, kx + 8, y + 10, 4, on ? 0xFFFFFFFF : 0xFF8A93AA);
     }
 
     private void chip(DrawContext ctx, TextRenderer tr, int x, int y, int w, int h, String label, boolean hover) {
-        rrect(ctx, x, y, x + w, y + h, 4, hover ? 0x66506090 : 0x44304060);
-        ctx.drawText(tr, label, x + (w - tr.getWidth(label)) / 2, y + (h - 8) / 2, 0xFFE6EAF5, false);
+        rrect(ctx, x, y, x + w, y + h, 4, hover ? 0x88A855F7 : 0x55A855F7);
+        ctx.drawText(tr, label, x + (w - tr.getWidth(label)) / 2, y + (h - 8) / 2, 0xFFF3ECFF, false);
     }
 
     private static boolean in(int mx, int my, int x1, int y1, int x2, int y2) {
@@ -94,7 +104,7 @@ public class ClickGuiScreen extends Screen {
         List<Module> out = new ArrayList<>();
         for (Module m : ModuleManager.ALL) {
             if (!cat.equals("All") && !m.category.equals(cat)) continue;
-            if (!q.isEmpty() && !m.name.toLowerCase().contains(q) && !m.description.toLowerCase().contains(q)) continue;
+            if (!q.isEmpty() && !Lang.t(m.name).toLowerCase().contains(q) && !m.description.toLowerCase().contains(q)) continue;
             out.add(m);
         }
         return out;
@@ -113,8 +123,8 @@ public class ClickGuiScreen extends Screen {
         left = (width - total) / 2;
         top = (height - H) / 2;
 
-        ctx.fill(0, 0, width, height, 0x80000010);
-        rrect(ctx, left, top, left + W, top + H, 8, 0xE60A1020);
+        ctx.fill(0, 0, width, height, 0x80080414);
+        panel(ctx, left, top, left + W, top + H);
 
         drawSidebar(ctx, tr, mx, my);
         drawHeader(ctx, tr, mx, my);
@@ -125,30 +135,31 @@ public class ClickGuiScreen extends Screen {
     }
 
     private void drawSidebar(DrawContext ctx, TextRenderer tr, int mx, int my) {
-        ctx.fill(left + SIDEBAR, top + 10, left + SIDEBAR + 1, top + H - 10, 0x22FFFFFF);
+        ctx.fill(left + SIDEBAR, top + 10, left + SIDEBAR + 1, top + H - 10, 0x33A855F7);
         ctx.drawText(tr, Text.literal("CC").formatted(Formatting.BOLD), left + 14, top + 15, 0xFFFFFFFF, false);
         for (int i = 0; i < CATS.length; i++) {
             int x = left + 6, y = top + 44 + i * 34;
             boolean sel = i == catIdx;
             boolean hover = in(mx, my, x, y, x + 28, y + 28);
-            if (sel) rrect(ctx, x, y, x + 28, y + 28, 6, 0x44FFFFFF);
-            else if (hover) rrect(ctx, x, y, x + 28, y + 28, 6, 0x22FFFFFF);
-            ctx.drawText(tr, GLYPH[i], x + 14 - tr.getWidth(GLYPH[i]) / 2, y + 10, sel ? 0xFFFFFFFF : 0xFF8A93AA, false);
+            if (sel) rrect(ctx, x, y, x + 28, y + 28, 6, 0x66A855F7);
+            else if (hover) rrect(ctx, x, y, x + 28, y + 28, 6, 0x33A855F7);
+            ctx.drawText(tr, GLYPH[i], x + 14 - tr.getWidth(GLYPH[i]) / 2, y + 10, sel ? 0xFFFFFFFF : 0xFF9A90B8, false);
             final int idx = i;
             reg(x, y, x + 28, y + 28, v -> { catIdx = idx; scroll = 0; });
         }
         for (int i = 0; i < CATS.length; i++) {
             int x = left + 6, y = top + 44 + i * 34;
             if (in(mx, my, x, y, x + 28, y + 28)) {
-                int tw = tr.getWidth(CATS[i]);
-                rrect(ctx, left + SIDEBAR + 4, y + 6, left + SIDEBAR + 16 + tw, y + 22, 4, 0xFF141A2C);
-                ctx.drawText(tr, CATS[i], left + SIDEBAR + 10, y + 10, 0xFFFFFFFF, false);
+                String name = Lang.t(CATS[i]);
+                int tw = tr.getWidth(name);
+                rrect(ctx, left + SIDEBAR + 4, y + 6, left + SIDEBAR + 16 + tw, y + 22, 4, 0xFF1A1030);
+                ctx.drawText(tr, name, left + SIDEBAR + 10, y + 10, 0xFFFFFFFF, false);
             }
         }
     }
 
     private void drawHeader(DrawContext ctx, TextRenderer tr, int mx, int my) {
-        String title = CATS[catIdx].equals("All") ? "All Modules" : CATS[catIdx];
+        String title = Lang.t(CATS[catIdx]);
         int hx = left + SIDEBAR + 14;
         Text bold = Text.literal(title).formatted(Formatting.BOLD);
         MatrixStack m = ctx.getMatrices();
@@ -165,22 +176,22 @@ public class ClickGuiScreen extends Screen {
         }
         String cnt = en + "/" + tot;
         int cw = tr.getWidth(cnt) + 10;
-        rrect(ctx, hx + tw + 8, top + 12, hx + tw + 8 + cw, top + 26, 4, 0x44304060);
-        ctx.drawText(tr, cnt, hx + tw + 13, top + 16, 0xFFE6EAF5, false);
+        rrect(ctx, hx + tw + 8, top + 12, hx + tw + 8 + cw, top + 26, 4, 0x55A855F7);
+        ctx.drawText(tr, cnt, hx + tw + 13, top + 16, 0xFFF3ECFF, false);
 
         int closeX = left + W - 28;
         int sx = closeX - 8 - 150;
-        rrect(ctx, sx, top + 10, sx + 150, top + 30, 6, searchFocus ? 0x66304068 : 0x44202840);
+        rrect(ctx, sx, top + 10, sx + 150, top + 30, 6, searchFocus ? 0x66A855F7 : 0x44281A44);
         boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
-        if (query.isEmpty() && !searchFocus) ctx.drawText(tr, "Search", sx + 8, top + 16, 0xFF6A738A, false);
+        if (query.isEmpty() && !searchFocus) ctx.drawText(tr, "Szukaj...", sx + 8, top + 16, 0xFF7C7298, false);
         else ctx.drawText(tr, tr.trimToWidth(query, 96) + (searchFocus && blink ? "_" : ""), sx + 8, top + 16, 0xFFFFFFFF, false);
-        rrect(ctx, sx + 150 - 30, top + 13, sx + 150 - 4, top + 27, 4, 0x44304060);
-        ctx.drawText(tr, "Tab", sx + 150 - 17 - tr.getWidth("Tab") / 2, top + 16, 0xFF8A93AA, false);
+        rrect(ctx, sx + 150 - 30, top + 13, sx + 150 - 4, top + 27, 4, 0x44A855F7);
+        ctx.drawText(tr, "Tab", sx + 150 - 17 - tr.getWidth("Tab") / 2, top + 16, 0xFF9A90B8, false);
         reg(sx, top + 10, sx + 150, top + 30, v -> searchFocus = true);
 
         boolean hc = in(mx, my, closeX, top + 10, closeX + 20, top + 30);
-        rrect(ctx, closeX, top + 10, closeX + 20, top + 30, 6, hc ? 0x66506090 : 0x44202840);
-        ctx.drawText(tr, "x", closeX + 10 - tr.getWidth("x") / 2, top + 16, 0xFFE6EAF5, false);
+        rrect(ctx, closeX, top + 10, closeX + 20, top + 30, 6, hc ? 0x88A855F7 : 0x44281A44);
+        ctx.drawText(tr, "x", closeX + 10 - tr.getWidth("x") / 2, top + 16, 0xFFF3ECFF, false);
         reg(closeX, top + 10, closeX + 20, top + 30, v -> close());
     }
 
@@ -201,31 +212,27 @@ public class ClickGuiScreen extends Screen {
             if (cy + CARD_H < gy || cy > gy + gh) continue;
 
             boolean hover = in(mx, my, cx, Math.max(cy, gy), cx + colW, Math.min(cy + CARD_H, gy + gh));
-            int bg = m == selected ? 0x88304068 : hover ? 0x66243050 : 0x55182036;
+            int bg = m == selected ? 0x88503090 : hover ? 0x66301E55 : 0x55201440;
             rrect(ctx, cx, cy, cx + colW, cy + CARD_H, 5, bg);
 
-            rrect(ctx, cx + 8, cy + 9, cx + 22, cy + 23, 4, 0xFF3A4668);
-            ctx.fill(cx + 13, cy + 14, cx + 17, cy + 18, 0xFFE8ECFF);
+            rrect(ctx, cx + 8, cy + 9, cx + 22, cy + 23, 4, 0xFF3A2A66);
+            ctx.fill(cx + 13, cy + 14, cx + 17, cy + 18, 0xFFF3ECFF);
 
-            ctx.drawText(tr, Text.literal(m.name).formatted(Formatting.BOLD), cx + 28, cy + 8, 0xFFFFFFFF, false);
-            int avail = colW - 28 - 90;
-            ctx.drawText(tr, tr.trimToWidth(m.description, Math.max(20, avail)), cx + 28, cy + 21, 0xFF8A93AA, false);
+            ctx.drawText(tr, Text.literal(Lang.t(m.name)).formatted(Formatting.BOLD), cx + 28, cy + 8, 0xFFFFFFFF, false);
+            int avail = colW - 28 - 56;
+            ctx.drawText(tr, tr.trimToWidth(m.description, Math.max(20, avail)), cx + 28, cy + 21, 0xFF9A90B8, false);
 
             int tx = cx + colW - 30, ty = cy + (CARD_H - 12) / 2;
             toggle(ctx, tx, ty, m.enabled);
             int ax = tx - 12;
-            ctx.drawText(tr, ">", ax, ty + 2, 0xFF8A93AA, false);
-            int bx = ax - 30;
-            boolean lis = listening == m;
-            chip(ctx, tr, bx, ty, 24, 12, lis ? "..." : tr.trimToWidth(m.keyName(), 22), in(mx, my, bx, ty, bx + 24, ty + 12));
+            ctx.drawText(tr, ">", ax, ty + 2, 0xFF9A90B8, false);
 
             reg(cx, cy, cx + colW, cy + CARD_H, gy, gy + gh, false, false, v -> selected = m);
-            reg(bx, ty, bx + 24, ty + 12, gy, gy + gh, false, false, v -> listening = m);
             reg(ax - 4, cy, ax + 10, cy + CARD_H, gy, gy + gh, false, false, v -> selected = m);
             reg(tx - 2, ty - 2, tx + 26, ty + 14, gy, gy + gh, false, false, v -> { m.toggle(); ConfigManager.save(); });
         }
         ctx.disableScissor();
-        if (list.isEmpty()) ctx.drawText(tr, "No modules found", gx + 4, gy + 6, 0xFF6A738A, false);
+        if (list.isEmpty()) ctx.drawText(tr, "Brak modułów", gx + 4, gy + 6, 0xFF7C7298, false);
     }
 
     private void drawFooter(DrawContext ctx, TextRenderer tr, int mx, int my) {
@@ -233,42 +240,36 @@ public class ClickGuiScreen extends Screen {
         int fx = left + SIDEBAR + 14;
         chip(ctx, tr, fx, fy, 72, 18, "Boost FPS", in(mx, my, fx, fy, fx + 72, fy + 18));
         reg(fx, fy, fx + 72, fy + 18, v -> BoostFps.run());
-        chip(ctx, tr, fx + 78, fy, 72, 18, "Edit HUD", in(mx, my, fx + 78, fy, fx + 150, fy + 18));
+        chip(ctx, tr, fx + 78, fy, 72, 18, "Edytuj HUD", in(mx, my, fx + 78, fy, fx + 150, fy + 18));
         reg(fx + 78, fy, fx + 150, fy + 18, v -> client.setScreen(new HudEditorScreen()));
 
         String info;
-        if (BoostFps.measuring()) info = "Measuring max FPS (10 s)...";
-        else if (BoostFps.afterResult >= 0) info = "Max FPS: " + BoostFps.beforeMax + " -> " + BoostFps.afterResult;
-        else info = "R-Shift: close  |  2x L-Shift: HUD editor";
+        if (BoostFps.measuring()) info = "Mierzę FPS... (ok. 10 s)";
+        else if (BoostFps.afterResult >= 0) info = "Średnie FPS: " + BoostFps.beforeAvg + " -> " + BoostFps.afterResult;
+        else info = "Prawy Shift: zamknij  |  2x lewy Shift: edytor HUD";
         int avail = left + W - 12 - (fx + 160);
-        if (avail > 30) ctx.drawText(tr, tr.trimToWidth(info, avail), fx + 160, fy + 5, 0xFF8A93AA, false);
+        if (avail > 30) ctx.drawText(tr, tr.trimToWidth(info, avail), fx + 160, fy + 5, 0xFF9A90B8, false);
     }
 
     private void drawSettings(DrawContext ctx, TextRenderer tr, int mx, int my) {
         Module m = selected;
         int sx = left + W + 8, sy = top, sw = SET_W, sh = H;
-        rrect(ctx, sx, sy, sx + sw, sy + sh, 8, 0xE60A1020);
+        panel(ctx, sx, sy, sx + sw, sy + sh);
 
-        ctx.drawText(tr, Text.literal(m.name).formatted(Formatting.BOLD), sx + 12, sy + 13, 0xFFFFFFFF, false);
+        ctx.drawText(tr, Text.literal(Lang.t(m.name)).formatted(Formatting.BOLD), sx + 12, sy + 13, 0xFFFFFFFF, false);
         int closeX = sx + sw - 22;
         toggle(ctx, closeX - 30, sy + 11, m.enabled);
         reg(closeX - 30, sy + 9, closeX - 4, sy + 25, v -> { m.toggle(); ConfigManager.save(); });
-        ctx.drawText(tr, "x", closeX + 3, sy + 13, 0xFF8A93AA, false);
+        ctx.drawText(tr, "x", closeX + 3, sy + 13, 0xFF9A90B8, false);
         reg(closeX - 2, sy + 8, closeX + 14, sy + 26, v -> { selected = null; openDropdown = null; });
 
-        int ky = sy + 32;
-        ctx.drawText(tr, "Keybind", sx + 12, ky + 3, 0xFF8A93AA, false);
-        int kx = sx + sw - 12 - 56;
-        chip(ctx, tr, kx, ky, 56, 14, listening == m ? "Press key..." : tr.trimToWidth(m.keyName(), 52), in(mx, my, kx, ky, kx + 56, ky + 14));
-        reg(kx, ky, kx + 56, ky + 14, v -> listening = m);
-
         List<OrderedText> d = tr.wrapLines(Text.literal(m.description), sw - 24);
-        int dy = ky + 22;
+        int dy = sy + 34;
         int dl = Math.min(3, d.size());
-        for (int i = 0; i < dl; i++) ctx.drawText(tr, d.get(i), sx + 12, dy + i * 10, 0xFF8A93AA, false);
+        for (int i = 0; i < dl; i++) ctx.drawText(tr, d.get(i), sx + 12, dy + i * 10, 0xFF9A90B8, false);
         int vt = dy + dl * 10 + 8;
         int vb = sy + sh - 10;
-        ctx.fill(sx + 10, vt - 4, sx + sw - 10, vt - 3, 0x22FFFFFF);
+        ctx.fill(sx + 10, vt - 4, sx + sw - 10, vt - 3, 0x33A855F7);
 
         setScroll = MathHelper.clamp(setScroll, 0, setMax);
         ctx.enableScissor(sx, vt, sx + sw, vb);
@@ -277,42 +278,42 @@ public class ClickGuiScreen extends Screen {
         ctx.disableScissor();
         int content = y - (vt - (int) setScroll);
         setMax = Math.max(0, content - (vb - vt));
-        if (m.settings.isEmpty()) ctx.drawText(tr, "No settings", sx + 12, vt + 4, 0xFF6A738A, false);
+        if (m.settings.isEmpty()) ctx.drawText(tr, "Brak ustawień", sx + 12, vt + 4, 0xFF7C7298, false);
     }
 
     private int drawSetting(DrawContext ctx, TextRenderer tr, Setting<?> s, int x, int y, int w, int vt, int vb) {
         if (s instanceof BoolSetting b) {
-            ctx.drawText(tr, b.name, x, y + 4, 0xFFE6EAF5, false);
+            ctx.drawText(tr, Lang.t(b.name), x, y + 4, 0xFFF3ECFF, false);
             toggle(ctx, x + w - 24, y + 2, b.value);
             reg(x, y, x + w, y + 16, vt, vb, false, false, v -> { b.toggle(); ConfigManager.save(); });
             return y + 20;
         }
         if (s instanceof ModeSetting ms) {
-            ctx.drawText(tr, ms.name, x, y, 0xFF8A93AA, false);
+            ctx.drawText(tr, Lang.t(ms.name), x, y, 0xFF9A90B8, false);
             int by = y + 11;
-            rrect(ctx, x, by, x + w, by + 16, 4, 0xAA161C30);
-            ctx.drawText(tr, ms.value, x + 6, by + 4, 0xFFFFFFFF, false);
-            ctx.drawText(tr, "v", x + w - 12, by + 4, 0xFF8A93AA, false);
+            rrect(ctx, x, by, x + w, by + 16, 4, 0xAA241648);
+            ctx.drawText(tr, Lang.t(ms.value), x + 6, by + 4, 0xFFFFFFFF, false);
+            ctx.drawText(tr, "v", x + w - 12, by + 4, 0xFF9A90B8, false);
             if (openDropdown == ms) { ddX = x; ddY = by + 16; ddW = w; }
             reg(x, by, x + w, by + 16, vt, vb, false, false, v -> openDropdown = (openDropdown == ms) ? null : ms);
             return y + 36;
         }
         if (s instanceof NumberSetting ns) {
             String val = ns.step >= 1 ? String.valueOf((int) Math.round(ns.value)) : String.format("%.2f", ns.value);
-            ctx.drawText(tr, ns.name, x, y, 0xFFE6EAF5, false);
-            ctx.drawText(tr, val, x + w - tr.getWidth(val), y, 0xFF8A93AA, false);
+            ctx.drawText(tr, Lang.t(ns.name), x, y, 0xFFF3ECFF, false);
+            ctx.drawText(tr, val, x + w - tr.getWidth(val), y, 0xFF9A90B8, false);
             int ty = y + 13;
             double frac = (ns.value - ns.min) / (ns.max - ns.min);
             int fw = (int) (w * frac);
-            rrect(ctx, x, ty, x + w, ty + 4, 2, 0xFF2A3350);
-            rrect(ctx, x, ty, x + fw, ty + 4, 2, 0xFFFFFFFF);
+            rrect(ctx, x, ty, x + w, ty + 4, 2, 0xFF2A1E48);
+            rrect(ctx, x, ty, x + fw, ty + 4, 2, ACCENT);
             rrect(ctx, x + fw - 3, ty - 2, x + fw + 3, ty + 6, 3, 0xFFFFFFFF);
             reg(x - 3, ty - 5, x + w + 3, ty + 9, vt, vb, true, false,
                     v -> ns.set(ns.min + MathHelper.clamp((v - x) / w, 0.0, 1.0) * (ns.max - ns.min)));
             return y + 26;
         }
         if (s instanceof ColorSetting cs) {
-            ctx.drawText(tr, cs.name, x, y, 0xFFE6EAF5, false);
+            ctx.drawText(tr, Lang.t(cs.name), x, y, 0xFFF3ECFF, false);
             rrect(ctx, x + w - 18, y - 1, x + w, y + 9, 3, 0xFF000000 | cs.value);
             int hy = y + 13;
             for (int i = 0; i < w; i++)
@@ -334,27 +335,31 @@ public class ClickGuiScreen extends Screen {
     private void drawDropdown(DrawContext ctx, TextRenderer tr, int mx, int my) {
         if (openDropdown == null) return;
         ModeSetting ms = openDropdown;
+        final Module owner = selected;
         int ih = 14;
         int bh = ms.modes.length * ih + 4;
         int y0 = ddY + 2;
         if (y0 + bh > height - 4) y0 = Math.max(4, height - 4 - bh);
-        rrect(ctx, ddX, y0, ddX + ddW, y0 + bh, 4, 0xFF111728);
+        rrect(ctx, ddX, y0, ddX + ddW, y0 + bh, 4, 0xFF150D2A);
         for (int i = 0; i < ms.modes.length; i++) {
             final String mo = ms.modes[i];
             int iy = y0 + 2 + i * ih;
             boolean cur = mo.equals(ms.value);
             boolean hover = in(mx, my, ddX, iy, ddX + ddW, iy + ih);
-            if (cur || hover) rrect(ctx, ddX + 2, iy, ddX + ddW - 2, iy + ih, 3, cur ? 0x55FFFFFF : 0x33FFFFFF);
-            ctx.drawText(tr, mo, ddX + 8, iy + 3, cur ? 0xFFFFFFFF : 0xFFB8C0D8, false);
-            reg(ddX, iy, ddX + ddW, iy + ih, 0, Integer.MAX_VALUE, false, true,
-                    v -> { ms.value = mo; openDropdown = null; ConfigManager.save(); });
+            if (cur || hover) rrect(ctx, ddX + 2, iy, ddX + ddW - 2, iy + ih, 3, cur ? 0x88A855F7 : 0x44A855F7);
+            ctx.drawText(tr, Lang.t(mo), ddX + 8, iy + 3, cur ? 0xFFFFFFFF : 0xFFC9BFE6, false);
+            reg(ddX, iy, ddX + ddW, iy + ih, 0, Integer.MAX_VALUE, false, true, v -> {
+                ms.value = mo;
+                openDropdown = null;
+                ConfigManager.save();
+                if (owner != null) Effects.preview(owner.name);
+            });
         }
     }
 
     // ---------------- input ----------------
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        listening = null;
         for (int i = regions.size() - 1; i >= 0; i--) {
             Region r = regions.get(i);
             if (mx >= r.x1 && mx < r.x2 && my >= r.y1 && my < r.y2) {
@@ -392,13 +397,6 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (listening != null) {
-            if (keyCode == GLFW.GLFW_KEY_BACKSPACE || keyCode == GLFW.GLFW_KEY_DELETE) listening.key = -1;
-            else if (keyCode != GLFW.GLFW_KEY_ESCAPE) listening.key = keyCode;
-            listening = null;
-            ConfigManager.save();
-            return true;
-        }
         if (keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT) { close(); return true; }
         if (keyCode == GLFW.GLFW_KEY_ESCAPE && openDropdown != null) { openDropdown = null; return true; }
         if (keyCode == GLFW.GLFW_KEY_TAB) { searchFocus = !searchFocus; return true; }
@@ -412,7 +410,7 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public boolean charTyped(char chr, int modifiers) {
-        if (searchFocus && listening == null && chr >= 32 && chr != 127) {
+        if (searchFocus && chr >= 32 && chr != 127) {
             query += chr;
             scroll = 0;
             return true;

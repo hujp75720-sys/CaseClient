@@ -34,7 +34,7 @@ public final class Effects {
     }
 
     private static void put(MinecraftClient mc, ParticleEffect p, double x, double y, double z, double vx, double vy, double vz) {
-        mc.world.addParticle(p, x, y, z, vx, vy, vz);
+        mc.particleManager.addParticle(p, x, y, z, vx, vy, vz); // omija ustawienie „Cząsteczki” w grze
     }
 
     private static void burst(MinecraftClient mc, Entity e, ParticleEffect p, int n) {
@@ -62,6 +62,20 @@ public final class Effects {
         }
     }
 
+    /** Podgląd efektu na sobie (widoczny najlepiej w F5). */
+    public static void preview(String moduleName) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null || mc.world == null) return;
+        Module m = ModuleManager.get(moduleName);
+        if (m == null) return;
+        switch (moduleName) {
+            case "Target Effects" -> { target = mc.player; until = System.currentTimeMillis() + 3000; }
+            case "Hit Effects" -> burst(mc, mc.player, pe(m.getMode("Mode")), (int) m.getNum("Intensity") * 8);
+            case "Kill Effects" -> burst(mc, mc.player, pe(m.getMode("Mode")), 30);
+            default -> { }
+        }
+    }
+
     public static void tick(MinecraftClient mc) {
         if (mc.world == null || mc.player == null) { target = null; return; }
         var p = mc.player;
@@ -74,7 +88,7 @@ public final class Effects {
                 target = null;
             } else if (System.currentTimeMillis() > until) {
                 target = null;
-            } else if (ModuleManager.isEnabled("Target Effects")) {
+            } else if (ModuleManager.isEnabled("Target Effects") || target == p) {
                 Module t = ModuleManager.get("Target Effects");
                 targetTick(mc, target, t.getMode("Mode"), (int) t.getNum("Intensity"));
             }

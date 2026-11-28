@@ -22,7 +22,6 @@ public final class ConfigManager {
         for (Module m : ModuleManager.ALL) {
             JsonObject o = new JsonObject();
             o.addProperty("enabled", m.enabled);
-            o.addProperty("key", m.key);
             if (m.hud) { o.addProperty("x", m.x); o.addProperty("y", m.y); }
             JsonObject st = new JsonObject();
             for (Setting<?> s : m.settings) st.add(s.name, s.save());
@@ -48,7 +47,6 @@ public final class ConfigManager {
                 if (!mods.has(m.name)) continue;
                 JsonObject o = mods.getAsJsonObject(m.name);
                 if (o.has("enabled")) m.enabled = o.get("enabled").getAsBoolean();
-                if (o.has("key")) m.key = o.get("key").getAsInt();
                 if (o.has("x")) m.x = o.get("x").getAsInt();
                 if (o.has("y")) m.y = o.get("y").getAsInt();
                 if (o.has("settings")) {

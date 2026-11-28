@@ -71,23 +71,23 @@ public final class ModuleManager {
         if (!ALL.isEmpty()) return;
 
         // ===================== HUD =====================
-        Module fps = hud("FPS", "Frames per second, with max FPS", true,
-                () -> "FPS: " + BoostFps.currentFps(mc()) + (bool("FPS", "Show Max FPS") ? "  (max " + BoostFps.peakFps + ")" : ""));
+        Module fps = hud("FPS", "Klatki na sekundę, z maks. FPS", true,
+                () -> "FPS: " + BoostFps.currentFps(mc()) + (bool("FPS", "Show Max FPS") ? "  (maks. " + BoostFps.peakFps + ")" : ""));
         fps.addBool("Show Max FPS", true);
         fps.autoColor(() -> { int f = BoostFps.currentFps(mc()); return f >= 120 ? 0x55FF55 : f >= 60 ? 0xFFFF55 : 0xFF5555; });
 
-        Module tps = hud("TPS", "Server ticks per second", true, () -> {
+        Module tps = hud("TPS", "Ticki serwera na sekundę", true, () -> {
             double t = Tps.get();
             return t < 0 ? "TPS: --" : String.format("TPS: %.1f", t);
         });
         tps.autoColor(() -> { double t = Tps.get(); return t >= 19 ? 0x55FF55 : t >= 15 ? 0xFFFF55 : 0xFF5555; });
 
-        Module ping = hud("Ping", "Your latency to the server", true, () -> "Ping: " + pingMs() + " ms");
+        Module ping = hud("Ping", "Opóźnienie do serwera", true, () -> "Ping: " + pingMs() + " ms");
         ping.autoColor(() -> { int p = pingMs(); return p <= 60 ? 0x55FF55 : p <= 150 ? 0xFFFF55 : 0xFF5555; });
 
-        hud("CPS", "Clicks per second", true, () -> "CPS: " + Cps.left() + " | " + Cps.right());
+        hud("CPS", "Kliknięcia na sekundę", true, () -> "CPS: " + Cps.left() + " | " + Cps.right());
 
-        hud("Coordinates", "Your XYZ position", true, () -> {
+        hud("Coordinates", "Twoja pozycja XYZ", true, () -> {
             var p = mc().player;
             return String.format("XYZ: %.1f / %.1f / %.1f", p.getX(), p.getY(), p.getZ());
         });
@@ -96,7 +96,7 @@ public final class ModuleManager {
         armor.enabled = true;
         ALL.add(armor);
 
-        hud("Potion Status", "Active potion effects", false, () -> {
+        hud("Potion Status", "Aktywne efekty mikstur", false, () -> {
             var effects = mc().player.getStatusEffects();
             if (effects.isEmpty()) return "";
             StringBuilder sb = new StringBuilder();
@@ -112,94 +112,96 @@ public final class ModuleManager {
         Module keys = new KeystrokesModule();
         ALL.add(keys);
 
-        hud("Toggle Modifiers", "Sprint / sneak state", false, () -> {
+        hud("Toggle Modifiers", "Sprint / skradanie", false, () -> {
             var p = mc().player;
-            return p.isSneaking() ? "[Sneaking]" : p.isSprinting() ? "[Sprinting]" : "[Walking]";
+            return p.isSneaking() ? "[Skradanie]" : p.isSprinting() ? "[Sprint]" : "[Chód]";
         });
-        hud("Server IP", "Address of the current server", false, () -> {
+        hud("Server IP", "Adres aktualnego serwera", false, () -> {
             var s = mc().getCurrentServerEntry();
-            return "IP: " + (s == null ? "Singleplayer" : s.address);
+            return "IP: " + (s == null ? "Jeden gracz" : s.address);
         });
-        hud("Speed", "Your speed in blocks per second", false, () -> String.format("Speed: %.2f b/s", speed));
-        hud("Real Time", "Your computer clock", false, () -> "Time: " + LocalTime.now().format(CLOCK));
-        hud("Memory", "RAM used by the game", false, () -> {
+        hud("Speed", "Prędkość w blokach na sekundę", false, () -> String.format("Prędkość: %.2f b/s", speed));
+        hud("Real Time", "Zegar twojego komputera", false, () -> "Godzina: " + LocalTime.now().format(CLOCK));
+        hud("Memory", "Zużycie pamięci przez grę", false, () -> {
             Runtime r = Runtime.getRuntime();
             long used = (r.totalMemory() - r.freeMemory()) / 1048576L;
             return "RAM: " + used + "/" + (r.maxMemory() / 1048576L) + " MB";
         });
-        hud("Player Count", "Players on the server", false, () -> "Players: " + mc().getNetworkHandler().getPlayerList().size());
-        hud("Compass", "Facing direction and yaw", false, () -> {
-            String[] d = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
+        hud("Player Count", "Liczba graczy na serwerze", false, () -> "Gracze: " + mc().getNetworkHandler().getPlayerList().size());
+        hud("Compass", "Kierunek patrzenia i yaw", false, () -> {
+            String[] d = {"Pd", "Pd-Z", "Z", "Pn-Z", "Pn", "Pn-W", "W", "Pd-W"};
             float yaw = ((MathHelper.wrapDegrees(mc().player.getYaw()) % 360f) + 360f) % 360f;
             return d[Math.round(yaw / 45f) % 8] + String.format("  %.1f", MathHelper.wrapDegrees(mc().player.getYaw()));
         });
-        hud("Biome", "Current biome", false, () -> "Biome: " + mc().world.getBiome(mc().player.getBlockPos())
+        hud("Biome", "Aktualny biom", false, () -> "Biom: " + mc().world.getBiome(mc().player.getBlockPos())
                 .getKey().map(k -> k.getValue().getPath()).orElse("?"));
-        hud("Arrow Count", "Arrows in your inventory", false, () -> {
+        hud("Arrow Count", "Strzały w ekwipunku", false, () -> {
             int c = 0;
             for (ItemStack s : mc().player.getInventory().main) if (s.isOf(Items.ARROW)) c += s.getCount();
-            return "Arrows: " + c;
+            return "Strzały: " + c;
         });
-        hud("Held Item", "Item in your hand", false, () -> {
+        hud("Held Item", "Przedmiot trzymany w ręce", false, () -> {
             ItemStack s = mc().player.getMainHandStack();
-            if (s.isEmpty()) return "Item: hand";
+            if (s.isEmpty()) return "Przedmiot: ręka";
             String n = s.getName().getString();
             return s.isDamageable() ? n + " " + (s.getMaxDamage() - s.getDamage()) + "/" + s.getMaxDamage() : n + " x" + s.getCount();
         });
-        hud("Health", "Your health", false, () -> String.format("HP: %.1f", mc().player.getHealth()));
-        hud("Hunger", "Your food level", false, () -> "Hunger: " + mc().player.getHungerManager().getFoodLevel());
-        hud("XP Level", "Your experience level", false, () -> "Level: " + mc().player.experienceLevel);
-        hud("Light Level", "Light level at your feet", false, () -> "Light: " + mc().world.getLightLevel(mc().player.getBlockPos()));
-        hud("Day Counter", "In-game day number", false, () -> "Day: " + (mc().world.getTimeOfDay() / 24000L));
-        hud("Entities", "Loaded entities", false, () -> "Entities: " + mc().world.getRegularEntityCount());
-        hud("Gamemode", "Your game mode", false, () -> "Mode: " + mc().interactionManager.getCurrentGameMode().getName());
-        hud("Dimension", "Current dimension", false, () -> "Dim: " + mc().world.getRegistryKey().getValue().getPath());
-        hud("Weather", "Current weather", false, () -> {
+        hud("Health", "Twoje zdrowie", false, () -> String.format("HP: %.1f", mc().player.getHealth()));
+        hud("Hunger", "Poziom najedzenia", false, () -> "Głód: " + mc().player.getHungerManager().getFoodLevel());
+        hud("XP Level", "Twój poziom doświadczenia", false, () -> "Poziom: " + mc().player.experienceLevel);
+        hud("Light Level", "Poziom światła pod nogami", false, () -> "Światło: " + mc().world.getLightLevel(mc().player.getBlockPos()));
+        hud("Day Counter", "Numer dnia w grze", false, () -> "Dzień: " + (mc().world.getTimeOfDay() / 24000L));
+        hud("Entities", "Załadowane moby i obiekty", false, () -> "Moby: " + mc().world.getRegularEntityCount());
+        hud("Gamemode", "Twój tryb gry", false, () -> "Tryb: " + mc().interactionManager.getCurrentGameMode().getName());
+        hud("Dimension", "Aktualny wymiar", false, () -> "Wymiar: " + mc().world.getRegistryKey().getValue().getPath());
+        hud("Weather", "Aktualna pogoda", false, () -> {
             var w = mc().world;
-            return "Weather: " + (w.isThundering() ? "Thunder" : w.isRaining() ? "Rain" : "Clear");
+            return "Pogoda: " + (w.isThundering() ? "Burza" : w.isRaining() ? "Deszcz" : "Czysto");
         });
-        hud("World Time", "In-game clock", false, () -> {
+        hud("World Time", "Zegar w świecie gry", false, () -> {
             long t = mc().world.getTimeOfDay() % 24000L;
-            return String.format("Game time: %02d:%02d", (t / 1000 + 6) % 24, (t % 1000) * 60 / 1000);
+            return String.format("Czas gry: %02d:%02d", (t / 1000 + 6) % 24, (t % 1000) * 60 / 1000);
         });
-        hud("Nick", "Your username", false, () -> "Nick: " + mc().getSession().getUsername());
+        hud("Nick", "Twój nick", false, () -> "Nick: " + mc().getSession().getUsername());
 
-        // ===================== VISUAL =====================
-        Module lf = mod("Low Fire", "Visual", "Lowers the fire overlay", true);
+        // ===================== WIZUALNE =====================
+        Module lf = mod("Low Fire", "Visual", "Obniża nakładkę ognia", true);
         lf.addNum("Height", 0.35, 0.0, 0.6, 0.05);
-        Module ls = mod("Low Shield", "Visual", "Lowers the shield in first person", false);
+        Module ls = mod("Low Shield", "Visual", "Obniża tarczę w pierwszej osobie", false);
         ls.addNum("Height", 0.25, 0.0, 0.6, 0.05);
-        mod("Fullbright", "Visual", "Maximum brightness everywhere", false);
-        mod("No Hurt Cam", "Visual", "Removes camera shake when hit", false);
-        Module zoom = mod("Zoom", "Visual", "Hold C to zoom in", true);
+        mod("Fullbright", "Visual", "Maksymalna jasność wszędzie", false);
+        mod("No Hurt Cam", "Visual", "Usuwa trzęsienie kamery po ciosie", false);
+        Module zoom = mod("Zoom", "Visual", "Przytrzymaj C, aby przybliżyć", true);
         zoom.addNum("Zoom Level", 4.0, 1.5, 10.0, 0.5);
-        Module tc = mod("Time Changer", "Visual", "Fixed time of day (client side)", false);
+        Module tc = mod("Time Changer", "Visual", "Stała pora dnia (tylko u ciebie)", false);
         tc.addNum("Time", 6000, 0, 24000, 500);
 
-        // ===================== GAMEPLAY =====================
-        mod("Toggle Sprint", "Gameplay", "Sprints automatically while moving", false);
-        Module fr = mod("Friends", "Gameplay", "/friend add|remove|list <name>", false);
+        // ===================== WYDAJNOŚĆ =====================
+        Module lim = mod("Limit FPS", "Performance", "Ustaw maksymalną liczbę FPS", false);
+        lim.addNum("Limit", 60, 10, 260, 10);
+
+        // ===================== ROZGRYWKA =====================
+        mod("Toggle Sprint", "Gameplay", "Sprint automatycznie podczas ruchu", false);
+        Module fr = mod("Friends", "Gameplay", "/friend add|remove|list <nick>", false);
         fr.addBool("Protect Friends", true);
 
-        // ===================== EFFECTS =====================
-        Module te = mod("Target Effects", "Effects", "Effect around the player you fight", true);
+        // ===================== EFEKTY =====================
+        Module te = mod("Target Effects", "Effects", "Efekt wokół gracza, z którym walczysz", true);
         te.addMode("Mode", "Halo", TARGET_MODES);
         te.addNum("Intensity", 2, 1, 5, 1);
-        Module he = mod("Hit Effects", "Effects", "Particles on the target you hit", false);
+        Module he = mod("Hit Effects", "Effects", "Cząsteczki na trafionym celu", true);
         he.addMode("Mode", "Crit", PARTICLE_MODES);
         he.addNum("Intensity", 2, 1, 5, 1);
-        Module ke = mod("Kill Effects", "Effects", "An effect when you kill someone", false);
+        Module ke = mod("Kill Effects", "Effects", "Efekt po zabiciu gracza", false);
         ke.addMode("Mode", "Totem", PARTICLE_MODES);
-        Module tr = mod("Trail", "Effects", "Particles behind you", false);
+        Module tr = mod("Trail", "Effects", "Cząsteczki za tobą", false);
         tr.addMode("Mode", "Stars", PARTICLE_MODES);
         tr.addNum("Intensity", 2, 1, 5, 1);
-        Module jc = mod("Jump Circle", "Effects", "A ring where you jump", false);
+        Module jc = mod("Jump Circle", "Effects", "Pierścień w miejscu skoku", false);
         jc.addMode("Mode", "Stars", PARTICLE_MODES);
 
-        // ---------- HUD settings (po ustawieniach modułu) ----------
         for (Module m : ALL) m.addHudSettings();
 
-        // ---------- domyślne pozycje HUD ----------
         int a = 0, b = 0;
         for (Module m : ALL) {
             if (!m.hud) continue;

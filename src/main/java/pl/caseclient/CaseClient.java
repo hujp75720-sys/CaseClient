@@ -29,6 +29,7 @@ public class CaseClient implements ClientModInitializer {
     private static boolean lastShift;
     private static long lastShiftTime;
     private static Double savedGamma;
+    private static Integer savedMaxFps;
 
     @Override
     public void onInitializeClient() {
@@ -93,16 +94,6 @@ public class CaseClient implements ClientModInitializer {
         if (mc.world == null) Tps.reset();
         if (mc.player == null) return;
 
-        // skróty klawiszowe modułów
-        if (mc.currentScreen == null) {
-            for (Module m : ModuleManager.ALL) {
-                if (m.key < 0) continue;
-                boolean d = InputUtil.isKeyPressed(handle, m.key);
-                if (d && !m.keyDown) m.toggle();
-                m.keyDown = d;
-            }
-        }
-
         // prędkość (bloki/s)
         double dx = mc.player.getX() - mc.player.prevX, dz = mc.player.getZ() - mc.player.prevZ;
         ModuleManager.speed = Math.sqrt(dx * dx + dz * dz) * 20.0;
@@ -125,6 +116,18 @@ public class CaseClient implements ClientModInitializer {
         } else if (savedGamma != null) {
             ((SimpleOptionAccessor<Double>) (Object) gamma).cc$setValueRaw(savedGamma);
             savedGamma = null;
+        }
+
+        // Limit FPS
+        var mf = mc.options.getMaxFps();
+        if (ModuleManager.isEnabled("Limit FPS")) {
+            int want = (int) (Math.round(ModuleManager.num("Limit FPS", "Limit") / 10.0) * 10);
+            want = Math.max(10, Math.min(260, want));
+            if (savedMaxFps == null) savedMaxFps = mf.getValue();
+            if (mf.getValue() != want) mf.setValue(want);
+        } else if (savedMaxFps != null) {
+            mf.setValue(savedMaxFps);
+            savedMaxFps = null;
         }
 
         Effects.tick(mc);

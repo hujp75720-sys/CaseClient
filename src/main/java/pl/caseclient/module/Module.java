@@ -3,7 +3,6 @@ package pl.caseclient.module;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.math.MatrixStack;
 import pl.caseclient.gui.HudEditorScreen;
 import pl.caseclient.setting.*;
@@ -18,8 +17,6 @@ public class Module {
     public final String description;
     public final boolean hud;
     public boolean enabled;
-    public int key = -1;
-    public boolean keyDown;
     public int x, y;
     public final List<Setting<?>> settings = new ArrayList<>();
     protected final Supplier<String> text;
@@ -73,12 +70,6 @@ public class Module {
     }
 
     public void toggle() { enabled = !enabled; }
-
-    public String keyName() {
-        if (key < 0) return "-";
-        try { return InputUtil.fromKeyCode(key, 0).getLocalizedText().getString(); }
-        catch (Throwable t) { return "?"; }
-    }
 
     // ---------- HUD ----------
     public String getText() {

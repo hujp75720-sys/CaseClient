@@ -9,26 +9,38 @@ import pl.caseclient.module.ModuleManager;
 import pl.caseclient.util.ConfigManager;
 
 public class HudEditorScreen extends Screen {
+    private static final int XS = 9; // rozmiar przycisku X
     private Module dragging;
     private double offX, offY;
 
-    public HudEditorScreen() { super(Text.literal("HUD Editor")); }
+    public HudEditorScreen() { super(Text.literal("Edytor HUD")); }
+
+    private int[] xButton(Module m) {
+        int w = m.width(textRenderer), h = m.height(textRenderer);
+        int bx = m.x + w + 3 - XS;
+        int by = m.y - 3 - XS - 1;
+        if (by < 1) by = m.y + h + 4;
+        return new int[]{bx, by};
+    }
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        ctx.fill(0, 0, width, height, 0x66000000);
+        ctx.fill(0, 0, width, height, 0x44000000);
         for (Module m : ModuleManager.ALL) {
             if (!m.hud || !m.enabled) continue;
             m.render(ctx, textRenderer);
             int w = m.width(textRenderer), h = m.height(textRenderer);
-            int c = m == dragging ? 0xFF4F8CFF : 0x88FFFFFF;
+            int c = m == dragging ? 0xFFA855F7 : 0x88FFFFFF;
             ctx.fill(m.x - 3, m.y - 3, m.x + w + 3, m.y - 2, c);
             ctx.fill(m.x - 3, m.y + h + 2, m.x + w + 3, m.y + h + 3, c);
             ctx.fill(m.x - 3, m.y - 3, m.x - 2, m.y + h + 3, c);
             ctx.fill(m.x + w + 2, m.y - 3, m.x + w + 3, m.y + h + 3, c);
+
+            int[] b = xButton(m);
+            boolean hover = mouseX >= b[0] && mouseX < b[0] + XS && mouseY >= b[1] && mouseY < b[1] + XS;
+            ctx.fill(b[0], b[1], b[0] + XS, b[1] + XS, hover ? 0xFFFF4466 : 0xDDCC3344);
+            ctx.drawText(textRenderer, "x", b[0] + 3, b[1] + 1, 0xFFFFFFFF, false);
         }
-        ctx.drawCenteredTextWithShadow(textRenderer, "Drag elements  |  Scroll over an element = resize  |  ESC = save & exit",
-                width / 2, height - 20, 0xFFFFFFFF);
         super.render(ctx, mouseX, mouseY, delta);
     }
 
@@ -44,6 +56,17 @@ public class HudEditorScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        // przycisk X – usuwa element z ekranu
+        for (int i = ModuleManager.ALL.size() - 1; i >= 0; i--) {
+            Module m = ModuleManager.ALL.get(i);
+            if (!m.hud || !m.enabled) continue;
+            int[] b = xButton(m);
+            if (mx >= b[0] && mx < b[0] + XS && my >= b[1] && my < b[1] + XS) {
+                m.enabled = false;
+                ConfigManager.save();
+                return true;
+            }
+        }
         Module m = hit(mx, my);
         if (m != null) {
             dragging = m;
